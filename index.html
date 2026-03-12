@@ -1,0 +1,2837 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digitální Kapitál</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text','Helvetica Neue',sans-serif;background:#000;color:#f5f5f7;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:hidden}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes progressFill{from{width:0}to{width:100%}}
+@keyframes typewriter{from{width:0}to{width:100%}}
+@keyframes blink{50%{border-color:transparent}}
+@keyframes scaleIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+@keyframes slideRight{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+::-webkit-scrollbar{width:8px}
+::-webkit-scrollbar-thumb{background:#333;border-radius:4px}
+::-webkit-scrollbar-track{background:transparent}
+input:focus,textarea:focus{border-color:#444!important;outline:none}
+button{font-family:inherit;transition:all .2s ease;cursor:pointer}
+button:active{transform:scale(.98)}
+::selection{background:#2563eb;color:#fff}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script>const {
+  useState,
+  useEffect,
+  useCallback,
+  useRef
+} = React;
+function getInitials(name) {
+  if (!name) return "?";
+  var parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return parts[0].substring(0, 2).toUpperCase();
+}
+const STEPS = [{
+  id: 1,
+  phase: 1,
+  title: "AML / KYB / KYC + UBO screening",
+  brief: "Automatická identifikace firmy a osob",
+  icon: "shield"
+}, {
+  id: 2,
+  phase: 1,
+  title: "Compliance Software",
+  brief: "Průběžný monitoring — systém hlídá rizika 24/7",
+  icon: "eye"
+}, {
+  id: 3,
+  phase: 1,
+  title: "BlockID",
+  brief: "Vaše digitální identita na blockchainu",
+  icon: "fingerprint"
+}, {
+  id: 4,
+  phase: 2,
+  title: "Dashboard firmy",
+  brief: "Vaše centrum na platformě",
+  icon: "layout"
+}, {
+  id: 5,
+  phase: 2,
+  title: "Funding Navigator",
+  brief: "Dotace, granty a alternativní financování",
+  icon: "dollar-sign"
+}, {
+  id: 6,
+  phase: 2,
+  title: "AI WhitePaper",
+  brief: "Tři AI modely vytvoří profesionální dokument",
+  icon: "file-text"
+}, {
+  id: 7,
+  phase: 2,
+  title: "WhitePaper Draft & Review",
+  brief: "Data z dokumentu automaticky naplní váš profil",
+  icon: "upload"
+}, {
+  id: 8,
+  phase: 2,
+  title: "Prezentace projektu",
+  brief: "Budování sítě partnerů a podporovatelů",
+  icon: "users"
+}, {
+  id: 9,
+  phase: 3,
+  title: "TokenStore (interní režim)",
+  brief: "Projekt v interním uzavřeném režimu",
+  icon: "store"
+}, {
+  id: 10,
+  phase: 3,
+  title: "Advisors",
+  brief: "Odborníci po vašem boku",
+  icon: "briefcase"
+}, {
+  id: 11,
+  phase: 3,
+  title: "Trezor a tokenový model",
+  brief: "Blockchain vault s Escrow a Reward Pool",
+  icon: "lock"
+}, {
+  id: 12,
+  phase: 3,
+  title: "Podání do sandboxu",
+  brief: "Platforma připraví — vy podáte",
+  icon: "send"
+}, {
+  id: 13,
+  phase: 3,
+  title: "TokenStore — Aktivace",
+  brief: "PENDING → po schválení regulátorem",
+  icon: "trending-up"
+}];
+const PHASES = [{
+  id: 1,
+  name: "Onboarding & Identita",
+  color: "#86868b"
+}, {
+  id: 2,
+  name: "Dashboard & WhitePaper",
+  color: "#86868b"
+}, {
+  id: 3,
+  name: "Tokenizace & Sandbox",
+  color: "#86868b"
+}];
+
+// ── SVG ICONS ──
+function Icon({
+  name,
+  size = 20,
+  color
+}) {
+  const s = {
+    width: size,
+    height: size,
+    fill: "none",
+    stroke: color || "currentColor",
+    strokeWidth: 1.5,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    display: "inline-block",
+    verticalAlign: "middle"
+  };
+  const i = {
+    shield: React.createElement("svg", {
+      ...s,
+      viewBox: "0 0 24 24"
+    }, React.createElement("path", {
+      d: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"
+    })),
+    eye: React.createElement("svg", {
+      ...s,
+      viewBox: "0 0 24 24"
+    }, React.createElement("path", {
+      d: "M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+    }), React.createElement("circle", {
+      cx: "12",
+      cy: "12",
+      r: "3"
+    })),
+    fingerprint: React.createElement("svg", {
+      ...s,
+      viewBox: "0 0 24 24"
+    }, React.createElement("path", {
+      d: "M12 10a2 2 0 00-2 2c0 1.02-.1 2.51-.26 4M14 13.12c0 2.38-.31 4.67-.66 5.88M6.46 10.06a7 7 0 0110.06-1.03M8 15c.07-1.47.22-2.9.49-4.1M2 12a10 10 0 0118-5.93M16 5.68A8 8 0 017.05 17.5"
+    })),
+    layout: React.createElement("svg", {
+      ...s,
+      viewBox: "0 0 24 24"
+    }, React.createElement("rect", {
+      x: "3",
+      y: "3",
+      width: "18",
+      height: "18",
+      rx: "2"
+    }), React.createElement("path", {
+      d: "M3 9h18M9 21V9"
+    })),
+    "file-text": React.createElement("svg", {
+      ...s,
+      viewBox: "0 0 24 24"
+    }, React.createElement("path", {
+      d: "M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"
+    }), React.createElement("polyline", {
+      points: "14 2 14 8 20 8"
+    }), React.createElement("line", {
+      x1: "16",
+      y1: "13",
+      x2: "8",
+      y2: "13"
+    }), React.createElement("line", {
+      x1: "16",
+      y1: "17",
+      x2: "8",
+      y2: "17"
+    })),
+    upload: React.createElement("svg", {
+      ...s,
+      viewBox: "0 0 24 24"
+    }, React.createElement("path", {
+      d: "M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"
+    })),
+    users: React.createElement("svg", {
+      ...s,
+      viewBox: "0 0 24 24"
+    }, React.createElement("path", {
+      d: "M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"
+    }), React.createElement("circle", {
+      cx: "9",
+      cy: "7",
+      r: "4"
+    }), React.createElement("path", {
+      d: "M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"
+    })),
+    store: React.createElement("svg", {
+      ...s,
+      viewBox: "0 0 24 24"
+    }, React.createElement("path", {
+      d: "M3 9l1-4h16l1 4M3 9h18M3 9v10a1 1 0 001 1h16a1 1 0 001-1V9"
+    }), React.createElement("path", {
+      d: "M9 21V14h6v7"
+    })),
+    briefcase: React.createElement("svg", {
+      ...s,
+      viewBox: "0 0 24 24"
+    }, React.createElement("rect", {
+      x: "2",
+      y: "7",
+      width: "20",
+      height: "14",
+      rx: "2"
+    }), React.createElement("path", {
+      d: "M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"
+    })),
+    lock: React.createElement("svg", {
+      ...s,
+      viewBox: "0 0 24 24"
+    }, React.createElement("rect", {
+      x: "3",
+      y: "11",
+      width: "18",
+      height: "11",
+      rx: "2"
+    }), React.createElement("path", {
+      d: "M7 11V7a5 5 0 0110 0v4"
+    })),
+    coins: React.createElement("svg", {
+      ...s,
+      viewBox: "0 0 24 24"
+    }, React.createElement("circle", {
+      cx: "8",
+      cy: "8",
+      r: "6"
+    }), React.createElement("path", {
+      d: "M18.09 10.37A6 6 0 1110.34 18M7 6h2v4"
+    })),
+    send: React.createElement("svg", {
+      ...s,
+      viewBox: "0 0 24 24"
+    }, React.createElement("line", {
+      x1: "22",
+      y1: "2",
+      x2: "11",
+      y2: "13"
+    }), React.createElement("polygon", {
+      points: "22 2 15 22 11 13 2 9 22 2"
+    })),
+    "trending-up": React.createElement("svg", {
+      ...s,
+      viewBox: "0 0 24 24"
+    }, React.createElement("polyline", {
+      points: "23 6 13.5 15.5 8.5 10.5 1 18"
+    }), React.createElement("polyline", {
+      points: "17 6 23 6 23 12"
+    })),
+    home: React.createElement("svg", {
+      ...s,
+      viewBox: "0 0 24 24"
+    }, React.createElement("path", {
+      d: "M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"
+    }), React.createElement("polyline", {
+      points: "9 22 9 12 15 12 15 22"
+    })),
+    settings: React.createElement("svg", {
+      ...s,
+      viewBox: "0 0 24 24"
+    }, React.createElement("circle", {
+      cx: "12",
+      cy: "12",
+      r: "3"
+    }), React.createElement("path", {
+      d: "M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"
+    })),
+    check: React.createElement("svg", {
+      ...s,
+      viewBox: "0 0 24 24"
+    }, React.createElement("polyline", {
+      points: "20 6 9 17 4 12"
+    })),
+    "chevron-right": React.createElement("svg", {
+      ...s,
+      viewBox: "0 0 24 24"
+    }, React.createElement("polyline", {
+      points: "9 18 15 12 9 6"
+    })),
+    bell: React.createElement("svg", {
+      ...s,
+      viewBox: "0 0 24 24"
+    }, React.createElement("path", {
+      d: "M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"
+    })),
+    "log-out": React.createElement("svg", {
+      ...s,
+      viewBox: "0 0 24 24"
+    }, React.createElement("path", {
+      d: "M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"
+    })),
+    google: React.createElement("svg", {
+      viewBox: "0 0 24 24",
+      width: size,
+      height: size
+    }, React.createElement("path", {
+      d: "M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z",
+      fill: "#4285F4"
+    }), React.createElement("path", {
+      d: "M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z",
+      fill: "#34A853"
+    }), React.createElement("path", {
+      d: "M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z",
+      fill: "#FBBC05"
+    }), React.createElement("path", {
+      d: "M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z",
+      fill: "#EA4335"
+    })),
+    apple: React.createElement("svg", {
+      viewBox: "0 0 24 24",
+      width: size,
+      height: size,
+      fill: "currentColor"
+    }, React.createElement("path", {
+      d: "M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.52-3.23 0-1.44.62-2.2.44-3.06-.4C3.79 16.17 4.36 9.53 8.82 9.28c1.27.06 2.15.72 2.9.76.94-.19 1.84-.88 2.87-.8 1.23.1 2.16.58 2.76 1.49-2.53 1.52-1.93 4.86.38 5.8-.46 1.17-.82 1.89-1.68 3.75zM12.06 9.2c-.14-2.46 1.88-4.52 4.08-4.7.31 2.71-2.43 4.86-4.08 4.7z"
+    }))
+  };
+  return i[name] || React.createElement("svg", {
+    ...s,
+    viewBox: "0 0 24 24"
+  }, React.createElement("circle", {
+    cx: "12",
+    cy: "12",
+    r: "10"
+  }));
+}
+function Spinner({
+  sz = 16
+}) {
+  return React.createElement("div", {
+    style: {
+      width: sz,
+      height: sz,
+      border: "2px solid #333",
+      borderTop: "2px solid #f5f5f7",
+      borderRadius: "50%",
+      animation: "spin .8s linear infinite",
+      display: "inline-block"
+    }
+  });
+}
+const inp = {
+  padding: "14px 16px",
+  background: "#1d1d1f",
+  border: "1px solid #333",
+  borderRadius: 12,
+  color: "#f5f5f7",
+  fontSize: 15,
+  outline: "none",
+  width: "100%",
+  boxSizing: "border-box",
+  fontFamily: "inherit",
+  letterSpacing: "-0.01em"
+};
+
+// ═══ LOGIN ═══
+function LoginScreen({
+  onLogin
+}) {
+  const [mode, setMode] = useState("login");
+  const [email, setEmail] = useState("");
+  const [pass, setPass] = useState("");
+  const [name, setName] = useState("");
+  const [company, setCompany] = useState("");
+  const [loading, setLoading] = useState(false);
+  const go = p => {
+    setLoading(true);
+    setTimeout(() => {
+      setLoading(false);
+      onLogin({
+        email: email || `user@${p}.com`,
+        name: name || "Martin Luther",
+        company: company || "Moje Firma s.r.o."
+      });
+    }, 1200);
+  };
+  const social = {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    padding: "13px 16px",
+    background: "transparent",
+    border: "1px solid #333",
+    borderRadius: 12,
+    color: "#f5f5f7",
+    fontSize: 15,
+    fontWeight: 500,
+    cursor: "pointer",
+    width: "100%",
+    fontFamily: "inherit",
+    letterSpacing: "-0.01em"
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      minHeight: "100vh",
+      background: "#000",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 20
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: 400,
+      maxWidth: "100%",
+      animation: "fadeUp .6s ease"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      textAlign: "center",
+      marginBottom: 40
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "inline-block",
+      marginBottom: 20
+    }
+  }, /*#__PURE__*/React.createElement("svg", {
+    width: "48",
+    height: "48",
+    viewBox: "0 0 48 48",
+    fill: "none"
+  }, /*#__PURE__*/React.createElement("rect", {
+    width: "48",
+    height: "48",
+    rx: "12",
+    fill: "#f5f5f7"
+  }), /*#__PURE__*/React.createElement("text", {
+    x: "50%",
+    y: "54%",
+    dominantBaseline: "middle",
+    textAnchor: "middle",
+    fill: "#000",
+    fontSize: "24",
+    fontWeight: "800",
+    fontFamily: "Inter,sans-serif"
+  }, "dk"))), /*#__PURE__*/React.createElement("h1", {
+    style: {
+      color: "#f5f5f7",
+      fontSize: 32,
+      fontWeight: 700,
+      margin: 0,
+      letterSpacing: "-0.03em"
+    }
+  }, "Digit\xE1ln\xED Kapit\xE1l"), /*#__PURE__*/React.createElement("p", {
+    style: {
+      color: "#86868b",
+      fontSize: 17,
+      marginTop: 8,
+      fontWeight: 400,
+      letterSpacing: "-0.01em"
+    }
+  }, mode === "register" ? "Vytvořte si účet" : mode === "forgot" ? "Obnovení hesla" : "Přihlaste se do platformy")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "#1d1d1f",
+      borderRadius: 20,
+      padding: 32,
+      border: "1px solid #333"
+    }
+  }, mode !== "forgot" && /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      gap: 10,
+      marginBottom: 24
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => go("google"),
+    style: social
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "google",
+    size: 18
+  }), " Pokra\u010Dovat p\u0159es Google"), /*#__PURE__*/React.createElement("button", {
+    onClick: () => go("apple"),
+    style: social
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "apple",
+    size: 18
+  }), " Pokra\u010Dovat p\u0159es Apple")), mode !== "forgot" && /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 16,
+      margin: "24px 0"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      height: 1,
+      background: "#333"
+    }
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#555",
+      fontSize: 13,
+      fontWeight: 500
+    }
+  }, "nebo"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      height: 1,
+      background: "#333"
+    }
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      gap: 12
+    }
+  }, mode === "register" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("input", {
+    value: name,
+    onChange: e => setName(e.target.value),
+    placeholder: "Jm\xE9no a p\u0159\xEDjmen\xED",
+    style: inp
+  }), /*#__PURE__*/React.createElement("input", {
+    value: company,
+    onChange: e => setCompany(e.target.value),
+    placeholder: "N\xE1zev firmy",
+    style: inp
+  })), /*#__PURE__*/React.createElement("input", {
+    value: email,
+    onChange: e => setEmail(e.target.value),
+    placeholder: "Email",
+    type: "email",
+    style: inp
+  }), mode !== "forgot" && /*#__PURE__*/React.createElement("input", {
+    value: pass,
+    onChange: e => setPass(e.target.value),
+    placeholder: "Heslo",
+    type: "password",
+    style: inp
+  }), /*#__PURE__*/React.createElement("button", {
+    onClick: () => go("email"),
+    disabled: loading,
+    style: {
+      padding: "14px",
+      background: loading ? "#333" : "#f5f5f7",
+      border: "none",
+      borderRadius: 12,
+      color: loading ? "#86868b" : "#000",
+      fontSize: 15,
+      fontWeight: 600,
+      cursor: loading ? "default" : "pointer",
+      marginTop: 4,
+      letterSpacing: "-0.01em"
+    }
+  }, loading ? "Načítání…" : mode === "register" ? "Registrovat" : mode === "forgot" ? "Odeslat odkaz" : "Přihlásit se")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 20,
+      textAlign: "center",
+      fontSize: 14,
+      color: "#86868b"
+    }
+  }, mode === "login" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+    onClick: () => setMode("forgot"),
+    style: {
+      color: "#2997ff",
+      cursor: "pointer"
+    }
+  }, "Zapomenut\xE9 heslo"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      margin: "0 8px",
+      color: "#333"
+    }
+  }, "|"), /*#__PURE__*/React.createElement("span", {
+    onClick: () => setMode("register"),
+    style: {
+      color: "#2997ff",
+      cursor: "pointer"
+    }
+  }, "Registrovat firmu")), mode !== "login" && /*#__PURE__*/React.createElement("span", {
+    onClick: () => setMode("login"),
+    style: {
+      color: "#2997ff",
+      cursor: "pointer"
+    }
+  }, "Zp\u011Bt na p\u0159ihl\xE1\u0161en\xED"))), /*#__PURE__*/React.createElement("div", {
+    style: {marginTop:32,padding:"16px 24px",borderTop:"1px solid #222",maxWidth:400,textAlign:"center",lineHeight:1.5}
+  }, /*#__PURE__*/React.createElement("div", {style:{color:"#555",fontSize:10,marginBottom:4}},
+    "onchaincompanies.com"
+  ), /*#__PURE__*/React.createElement("div", {style:{color:"#444",fontSize:9}},
+    "OnChainCompanies je pre-market sandbox readiness platforma. Tokeny jsou intern\u011B vyemitovan\u00E9 a pln\u011B netransferibitln\u00ED. Neprob\u00EDh\u00E1 \u017E\u00E1dn\u00E1 ve\u0159ejn\u00E1 nab\u00EDdka ani distribuce. Aktivace trhu je mo\u017En\u00E1 v\u00FDhradn\u011B po regulatorn\u00EDm schv\u00E1len\u00ED a n\u00E1sledn\u00E9m posouzen\u00ED dle p\u0159\u00EDslu\u0161n\u00E9ho EU pr\u00E1vn\u00EDho r\u00E1mce."
+  ))));
+}
+
+// ═══ SIDEBAR ═══
+function Sidebar({
+  user,
+  currentStep,
+  setCurrentStep,
+  completed,
+  activeView,
+  setActiveView,
+  onLogout
+}) {
+  const progress = Math.round(completed.length / 13 * 100);
+  const navItem = (icon, label, view, badge) => /*#__PURE__*/React.createElement("div", {
+    onClick: () => setActiveView(view),
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 10,
+      padding: "9px 12px",
+      borderRadius: 10,
+      cursor: "pointer",
+      background: activeView === view ? "#1d1d1f" : "transparent",
+      color: activeView === view ? "#f5f5f7" : "#86868b",
+      marginBottom: 1,
+      transition: "all .15s"
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: icon,
+    size: 17
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 14,
+      fontWeight: activeView === view ? 500 : 400,
+      flex: 1,
+      letterSpacing: "-0.01em"
+    }
+  }, label), badge > 0 && /*#__PURE__*/React.createElement("span", {
+    style: {
+      background: "#ff375f",
+      color: "#fff",
+      fontSize: 10,
+      fontWeight: 600,
+      padding: "2px 6px",
+      borderRadius: 10,
+      minWidth: 18,
+      textAlign: "center"
+    }
+  }, badge));
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: 260,
+      background: "#000",
+      borderRight: "1px solid #1d1d1f",
+      display: "flex",
+      flexDirection: "column",
+      height: "100vh",
+      position: "fixed",
+      left: 0,
+      top: 0,
+      zIndex: 10
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: "20px 16px 16px",
+      borderBottom: "1px solid #1d1d1f"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 10
+    }
+  }, /*#__PURE__*/React.createElement("svg", {
+    width: "32",
+    height: "32",
+    viewBox: "0 0 48 48",
+    fill: "none"
+  }, /*#__PURE__*/React.createElement("rect", {
+    width: "48",
+    height: "48",
+    rx: "12",
+    fill: "#f5f5f7"
+  }), /*#__PURE__*/React.createElement("text", {
+    x: "50%",
+    y: "54%",
+    dominantBaseline: "middle",
+    textAnchor: "middle",
+    fill: "#000",
+    fontSize: "24",
+    fontWeight: "800",
+    fontFamily: "Inter,sans-serif"
+  }, "dk")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      minWidth: 0
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#f5f5f7",
+      fontSize: 14,
+      fontWeight: 600,
+      letterSpacing: "-0.02em"
+    }
+  }, "Digit\xE1ln\xED Kapit\xE1l"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#555",
+      fontSize: 12,
+      whiteSpace: "nowrap",
+      overflow: "hidden",
+      textOverflow: "ellipsis"
+    }
+  }, user.company)))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: "10px 8px",
+      borderBottom: "1px solid #1d1d1f"
+    }
+  }, navItem("home", "Přehled", "overview"), navItem("bell", "Notifikace", "notifications", 3), navItem("settings", "Nastavení", "settings"),
+    completed.length > 0 && React.createElement("div", {style:{marginTop:8}},
+      React.createElement("div", {style:{color:"#555",fontSize:10,fontWeight:600,textTransform:"uppercase",letterSpacing:"0.1em",padding:"8px 12px 4px"}}, "Dokončené"),
+      STEPS.filter(function(s){return completed.includes(s.id)}).map(function(s){return React.createElement("div", {key:"done-"+s.id, onClick:function(){setCurrentStep(s.id);setActiveView("step")}, style:{display:"flex",alignItems:"center",gap:10,padding:"7px 12px",borderRadius:10,cursor:"pointer",marginBottom:1}},
+        React.createElement(Icon, {name:s.icon,size:15,color:"#30d158"}),
+        React.createElement("span", {style:{color:"#86868b",fontSize:13}}, s.title)
+      )})
+    )
+  ), /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: "16px 16px 10px"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      marginBottom: 8
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#555",
+      fontSize: 11,
+      fontWeight: 600,
+      textTransform: "uppercase",
+      letterSpacing: "0.05em"
+    }
+  }, "Pr\u016Fb\u011Bh"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#f5f5f7",
+      fontSize: 12,
+      fontWeight: 600
+    }
+  }, progress, "%")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      height: 3,
+      background: "#1d1d1f",
+      borderRadius: 2
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      height: 3,
+      borderRadius: 2,
+      background: "#f5f5f7",
+      width: `${progress}%`,
+      transition: "width .6s ease"
+    }
+  }))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      overflow: "auto",
+      padding: "4px 8px"
+    }
+  }, PHASES.map(phase => /*#__PURE__*/React.createElement("div", {
+    key: phase.id,
+    style: {
+      marginBottom: 4
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#555",
+      fontSize: 10,
+      fontWeight: 600,
+      textTransform: "uppercase",
+      letterSpacing: "0.08em",
+      padding: "10px 12px 4px"
+    }
+  }, "F\xE1ze ", phase.id), STEPS.filter(s => s.phase === phase.id).map(step => {
+    const done = completed.includes(step.id);
+    const active = step.id === currentStep && activeView === "step";
+    const canGo = done || step.id <= Math.max(...completed, 0) + 1;
+    return /*#__PURE__*/React.createElement("div", {
+      key: step.id,
+      onClick: () => canGo && (setCurrentStep(step.id), setActiveView("step")),
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: 10,
+        padding: "7px 12px",
+        borderRadius: 10,
+        cursor: canGo ? "pointer" : "default",
+        marginBottom: 1,
+        background: active ? "#1d1d1f" : "transparent",
+        opacity: canGo ? 1 : .3,
+        transition: "all .15s"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        width: 24,
+        height: 24,
+        borderRadius: 7,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+        fontSize: 11,
+        fontWeight: 600,
+        background: done ? "#f5f5f7" : active ? "#333" : "#1d1d1f",
+        color: done ? "#000" : active ? "#f5f5f7" : "#555"
+      }
+    }, done ? React.createElement(Icon, {
+      name: "check",
+      size: 12,
+      color: "#000"
+    }) : step.id), /*#__PURE__*/React.createElement("span", {
+      style: {
+        color: active ? "#f5f5f7" : "#86868b",
+        fontSize: 13,
+        fontWeight: active ? 500 : 400,
+        whiteSpace: "nowrap",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        letterSpacing: "-0.01em"
+      }
+    }, step.title));
+  })))), /*#__PURE__*/React.createElement("div", {
+    onClick: onLogout,
+    style: {
+      padding: "12px 14px",
+      borderTop: "1px solid #1d1d1f",
+      display: "flex",
+      alignItems: "center",
+      gap: 10,
+      cursor: "pointer"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: 30,
+      height: 30,
+      borderRadius: 8,
+      background: "#1d1d1f",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      color: "#86868b",
+      fontSize: 13,
+      fontWeight: 600
+    }
+  }, getInitials(user.name)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      minWidth: 0
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#f5f5f7",
+      fontSize: 13,
+      fontWeight: 500
+    }
+  }, user.name), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#555",
+      fontSize: 11
+    }
+  }, user.email)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#555"
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "log-out",
+    size: 15
+  }))));
+}
+
+// ═══ OVERVIEW ═══
+function OverviewView({
+  user,
+  currentStep,
+  completed,
+  setActiveView
+}) {
+  const cur = STEPS.find(s => s.id === currentStep);
+  const c = completed.length;
+  const stat = (label, value, sub) => /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "#1d1d1f",
+      borderRadius: 16,
+      padding: "24px 20px",
+      border: "1px solid #333"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#86868b",
+      fontSize: 12,
+      fontWeight: 500,
+      marginBottom: 12,
+      letterSpacing: "0.01em"
+    }
+  }, label), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#f5f5f7",
+      fontSize: 36,
+      fontWeight: 700,
+      letterSpacing: "-0.04em",
+      lineHeight: 1
+    }
+  }, value), sub && /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#555",
+      fontSize: 12,
+      marginTop: 8
+    }
+  }, sub));
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: "40px 40px",
+      animation: "fadeUp .4s ease"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: 40
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      color: "#86868b",
+      fontSize: 14,
+      fontWeight: 500,
+      marginBottom: 4
+    }
+  }, "Dobr\xFD den"), /*#__PURE__*/React.createElement("h1", {
+    style: {
+      color: "#f5f5f7",
+      fontSize: 40,
+      fontWeight: 700,
+      margin: 0,
+      letterSpacing: "-0.04em"
+    }
+  }, user.name.split(" ")[0], ".")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "grid",
+      gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))",
+      gap: 16,
+      marginBottom: 40
+    }
+  }, stat("Dokončeno", `${c}/13`, `${Math.round(c / 13 * 100)}% hotovo`), stat("Fáze", `${cur?.phase}`, PHASES[cur?.phase - 1]?.name), stat("Compliance", c >= 2 ? "87%" : "—", c >= 2 ? "Skóre" : "Čeká na aktivaci"), stat("BlockID", c >= 3 ? "A-" : "—", c >= 3 ? "Dynamic Rating" : "Čeká na BlockID")), currentStep <= 13 && /*#__PURE__*/React.createElement("div", {
+    onClick: () => setActiveView("step"),
+    style: {
+      background: "#1d1d1f",
+      borderRadius: 20,
+      padding: 32,
+      border: "1px solid #333",
+      cursor: "pointer",
+      marginBottom: 40,
+      transition: "all .2s"
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      color: "#86868b",
+      fontSize: 12,
+      fontWeight: 600,
+      textTransform: "uppercase",
+      letterSpacing: "0.08em",
+      marginBottom: 12
+    }
+  }, "Aktu\xE1ln\xED krok"), /*#__PURE__*/React.createElement("h2", {
+    style: {
+      color: "#f5f5f7",
+      fontSize: 28,
+      fontWeight: 700,
+      margin: "0 0 6px",
+      letterSpacing: "-0.03em"
+    }
+  }, cur?.title), /*#__PURE__*/React.createElement("p", {
+    style: {
+      color: "#86868b",
+      fontSize: 15,
+      margin: "0 0 20px"
+    }
+  }, cur?.brief), /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: "inline-block",
+      padding: "10px 24px",
+      background: "#f5f5f7",
+      color: "#000",
+      borderRadius: 980,
+      fontSize: 14,
+      fontWeight: 600,
+      letterSpacing: "-0.01em"
+    }
+  }, "Pokra\u010Dovat")), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 3
+    }
+  }, STEPS.map(step => {
+    const done = completed.includes(step.id);
+    const active = step.id === currentStep;
+    return /*#__PURE__*/React.createElement("div", {
+      key: step.id,
+      title: step.title,
+      style: {
+        flex: 1,
+        height: 4,
+        borderRadius: 2,
+        background: done ? "#f5f5f7" : active ? "#555" : "#1d1d1f",
+        transition: "all .3s"
+      }
+    });
+  })));
+}
+
+// ═══ STEP VIEW ═══
+function StepView({
+  step,
+  currentStep,
+  completed,
+  onComplete,
+  goToNextStep,
+  setActiveView,
+  stepData,
+  setStepData
+}) {
+  const [processing, setProcessing] = useState(false);
+  const [justDone, setJustDone] = useState(false);
+  const isDone = completed.includes(step.id);
+  const phase = PHASES[step.phase - 1];
+  const complete = () => {
+    if (isDone) return;
+    setProcessing(true);
+    setTimeout(() => {
+      setProcessing(false);
+      setJustDone(true);
+      onComplete(step.id);
+    }, 2500 + Math.random() * 1500);
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: "40px 40px",
+      maxWidth: 860,
+      animation: "fadeUp .3s ease"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 6,
+      marginBottom: 32,
+      color: "#555",
+      fontSize: 13
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      cursor: "pointer",
+      color: "#86868b"
+    },
+    onClick: () => setActiveView("overview")
+  }, "P\u0159ehled"), /*#__PURE__*/React.createElement(Icon, {
+    name: "chevron-right",
+    size: 12
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#86868b"
+    }
+  }, "F\xE1ze ", step.phase), /*#__PURE__*/React.createElement(Icon, {
+    name: "chevron-right",
+    size: 12
+  }), /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#f5f5f7"
+    }
+  }, "Krok ", step.id)), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginBottom: 32
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      color: "#86868b",
+      fontSize: 13,
+      fontWeight: 500,
+      marginBottom: 4
+    }
+  }, "Krok ", step.id, " z 13"), /*#__PURE__*/React.createElement("h1", {
+    style: {
+      color: "#f5f5f7",
+      fontSize: 36,
+      fontWeight: 700,
+      margin: 0,
+      letterSpacing: "-0.04em"
+    }
+  }, step.title), /*#__PURE__*/React.createElement("p", {
+    style: {
+      color: "#86868b",
+      fontSize: 17,
+      marginTop: 8,
+      letterSpacing: "-0.01em"
+    }
+  }, step.brief)), isDone || justDone ? /*#__PURE__*/React.createElement(CompletedStepContent, {
+    step: step,
+    stepData: stepData
+  }) : /*#__PURE__*/React.createElement(ActiveStepContent, {
+    step: step,
+    processing: processing,
+    stepData: stepData,
+    setStepData: setStepData
+  }), !isDone && !justDone && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 32
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: complete,
+    disabled: processing,
+    style: {
+      padding: "14px 32px",
+      border: "none",
+      borderRadius: 980,
+      fontSize: 15,
+      fontWeight: 600,
+      background: processing ? "#333" : "#f5f5f7",
+      color: processing ? "#86868b" : "#000",
+      display: "inline-flex",
+      alignItems: "center",
+      gap: 8,
+      letterSpacing: "-0.01em"
+    }
+  }, processing ? React.createElement(React.Fragment, null, React.createElement(Spinner, {
+    sz: 14
+  }), " Zpracovávám…") : `Dokončit krok ${step.id}`)), (isDone || justDone) && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 32,
+      display: "flex",
+      alignItems: "center",
+      gap: 16,
+      animation: "scaleIn .3s ease"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 12,
+      flex: 1,
+      padding: 20,
+      background: "#1d1d1f",
+      border: "1px solid #333",
+      borderRadius: 16
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      width: 36,
+      height: 36,
+      borderRadius: 10,
+      background: "#f5f5f7",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center"
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    name: "check",
+    size: 18,
+    color: "#000"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#f5f5f7",
+      fontSize: 15,
+      fontWeight: 600
+    }
+  }, "Krok ", step.id, " dokon\u010Den"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      color: "#86868b",
+      fontSize: 13
+    }
+  }, step.id < 13 ? "Přejděte na další krok." : "Všechny kroky dokončeny!"))), /*#__PURE__*/React.createElement("button", {
+    onClick: () => goToNextStep(step.id),
+    style: {
+      padding: "14px 28px",
+      border: "none",
+      borderRadius: 980,
+      fontSize: 15,
+      fontWeight: 600,
+      background: "#f5f5f7",
+      color: "#000",
+      cursor: "pointer",
+      letterSpacing: "-0.01em",
+      whiteSpace: "nowrap",
+      display: "inline-flex",
+      alignItems: "center",
+      gap: 8,
+      flexShrink: 0
+    }
+  }, step.id < 13 ? React.createElement(React.Fragment, null, "Další krok ", React.createElement(Icon, {
+    name: "chevron-right",
+    size: 16,
+    color: "#000"
+  })) : "Přehled")));
+}
+
+// ═══ ACTIVE STEP CONTENT (before completion) — MODERN INTERACTIVE ═══
+function ActiveStepContent({
+  step,
+  processing,
+  stepData,
+  setStepData
+}) {
+  const card = {
+    background: "#1d1d1f",
+    borderRadius: 16,
+    border: "1px solid #333",
+    padding: 28,
+    animation: "fadeUp .3s ease"
+  };
+  const label = {
+    color: "#86868b",
+    fontSize: 12,
+    fontWeight: 500,
+    marginBottom: 6,
+    display: "block"
+  };
+  const subStep = (num, title, done, active) => React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 12,
+      padding: "12px 0",
+      borderBottom: "1px solid #222"
+    }
+  }, React.createElement("div", {
+    style: {
+      width: 28,
+      height: 28,
+      borderRadius: 8,
+      background: done ? "#f5f5f7" : active ? "#333" : "#1d1d1f",
+      border: done || active ? "none" : "1px solid #333",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      flexShrink: 0
+    }
+  }, done ? React.createElement(Icon, {
+    name: "check",
+    size: 13,
+    color: "#000"
+  }) : React.createElement("span", {
+    style: {
+      color: active ? "#f5f5f7" : "#555",
+      fontSize: 12,
+      fontWeight: 600
+    }
+  }, num)), React.createElement("span", {
+    style: {
+      color: done || active ? "#f5f5f7" : "#555",
+      fontSize: 14,
+      fontWeight: done || active ? 500 : 400
+    }
+  }, title));
+  const toggleCard = (icon, title, desc, done, onClick) => React.createElement("div", {
+    onClick,
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 14,
+      padding: 18,
+      border: `1px solid ${done ? "#f5f5f7" : "#333"}`,
+      borderRadius: 14,
+      marginBottom: 10,
+      cursor: "pointer",
+      transition: "all .2s",
+      background: done ? "#f5f5f710" : "transparent"
+    }
+  }, React.createElement("div", {
+    style: {
+      width: 44,
+      height: 44,
+      borderRadius: 12,
+      background: done ? "#f5f5f7" : "#1d1d1f",
+      border: done ? "none" : "1px solid #333",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      transition: "all .2s"
+    }
+  }, React.createElement(Icon, {
+    name: done ? "check" : icon,
+    size: 18,
+    color: done ? "#000" : "#86868b"
+  })), React.createElement("div", {
+    style: {
+      flex: 1
+    }
+  }, React.createElement("div", {
+    style: {
+      color: done ? "#f5f5f7" : "#86868b",
+      fontSize: 15,
+      fontWeight: 500
+    }
+  }, title), React.createElement("div", {
+    style: {
+      color: "#555",
+      fontSize: 13,
+      marginTop: 2
+    }
+  }, done ? "Hotovo" : desc)), !done && React.createElement("div", {
+    style: {
+      color: "#555"
+    }
+  }, React.createElement(Icon, {
+    name: "chevron-right",
+    size: 16
+  })));
+  const processingBar = text => processing && React.createElement("div", {
+    style: {
+      marginTop: 20,
+      padding: 16,
+      background: "#000",
+      border: "1px solid #333",
+      borderRadius: 14
+    }
+  }, React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 10,
+      color: "#86868b",
+      fontSize: 13,
+      marginBottom: 10
+    }
+  }, React.createElement(Spinner, {
+    sz: 14
+  }), text), React.createElement("div", {
+    style: {
+      height: 3,
+      background: "#222",
+      borderRadius: 2,
+      overflow: "hidden"
+    }
+  }, React.createElement("div", {
+    style: {
+      height: 3,
+      background: "#f5f5f7",
+      borderRadius: 2,
+      animation: "progressFill 2.5s ease forwards"
+    }
+  })));
+
+  // ── STEP 1: AML/KYC — Modern verification wizard ──
+  if (step.id === 1) {
+    const [phase, setPhase] = useState(stepData.kycPhase || 0);
+    const [files, setFiles] = useState(stepData.files || {});
+    const advance = key => {
+      const nf = {
+        ...files,
+        [key]: true
+      };
+      setFiles(nf);
+      setStepData({
+        ...stepData,
+        files: nf,
+        kycPhase: phase + 1
+      });
+      setTimeout(() => setPhase(p => p + 1), 600);
+    };
+    const phases = [{
+      key: "docType",
+      title: "Typ dokumentu",
+      icon: "file-text"
+    }, {
+      key: "idFront",
+      title: "Přední strana dokladu",
+      icon: "upload"
+    }, {
+      key: "idBack",
+      title: "Zadní strana dokladu",
+      icon: "upload"
+    }, {
+      key: "selfie",
+      title: "Selfie verifikace",
+      icon: "eye"
+    }, {
+      key: "liveness",
+      title: "Liveness check",
+      icon: "fingerprint"
+    }, {
+      key: "company",
+      title: "Firemní dokumenty",
+      icon: "briefcase"
+    }];
+    return React.createElement("div", null, React.createElement("div", {
+      style: card
+    }, React.createElement("div", {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: 12,
+        marginBottom: 20
+      }
+    }, React.createElement("div", {
+      style: {
+        width: 40,
+        height: 40,
+        borderRadius: 10,
+        background: "#f5f5f7",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center"
+      }
+    }, React.createElement(Icon, {
+      name: "shield",
+      size: 20,
+      color: "#000"
+    })), React.createElement("div", null, React.createElement("div", {
+      style: {
+        color: "#f5f5f7",
+        fontSize: 18,
+        fontWeight: 600,
+        letterSpacing: "-0.02em"
+      }
+    }, "Ověření identity"), React.createElement("div", {
+      style: {
+        color: "#86868b",
+        fontSize: 13
+      }
+    }, "Powered by Sumsub · eIDAS kompatibilní"))), React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 4,
+        marginBottom: 24
+      }
+    }, phases.map((_, i) => React.createElement("div", {
+      key: i,
+      style: {
+        flex: 1,
+        height: 3,
+        borderRadius: 2,
+        background: i < phase ? "#f5f5f7" : i === phase ? "#555" : "#222",
+        transition: "all .4s"
+      }
+    }))), phases.map((p, i) => subStep(i + 1, p.title, i < phase, i === phase))), phase < phases.length && React.createElement("div", {
+      style: {
+        ...card,
+        marginTop: 12
+      }
+    }, phase === 0 && React.createElement("div", null, React.createElement("h3", {
+      style: {
+        color: "#f5f5f7",
+        fontSize: 17,
+        fontWeight: 600,
+        margin: "0 0 4px"
+      }
+    }, "Vyberte typ dokladu"), React.createElement("p", {
+      style: {
+        color: "#86868b",
+        fontSize: 13,
+        margin: "0 0 16px"
+      }
+    }, "Jaký doklad chcete použít k ověření?"), ["Občanský průkaz", "Cestovní pas", "Řidičský průkaz"].map(t => React.createElement("div", {
+      key: t,
+      onClick: () => advance("docType"),
+      style: {
+        padding: 16,
+        border: "1px solid #333",
+        borderRadius: 12,
+        marginBottom: 8,
+        cursor: "pointer",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        color: "#f5f5f7",
+        fontSize: 14
+      }
+    }, t, React.createElement(Icon, {
+      name: "chevron-right",
+      size: 14,
+      color: "#555"
+    })))), (phase === 1 || phase === 2) && React.createElement("div", null, React.createElement("h3", {
+      style: {
+        color: "#f5f5f7",
+        fontSize: 17,
+        fontWeight: 600,
+        margin: "0 0 4px"
+      }
+    }, phase === 1 ? "Nafoťte přední stranu" : "Nafoťte zadní stranu"), React.createElement("p", {
+      style: {
+        color: "#86868b",
+        fontSize: 13,
+        margin: "0 0 16px"
+      }
+    }, "Položte doklad na rovný povrch s dobrým osvětlením."), React.createElement("div", {
+      style: {
+        background: "#000",
+        border: "2px dashed #333",
+        borderRadius: 16,
+        padding: "48px 24px",
+        textAlign: "center",
+        cursor: "pointer",
+        marginBottom: 12
+      },
+      onClick: () => advance(phase === 1 ? "idFront" : "idBack")
+    }, React.createElement("div", {
+      style: {
+        width: 56,
+        height: 56,
+        borderRadius: 14,
+        background: "#1d1d1f",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        margin: "0 auto 16px"
+      }
+    }, React.createElement(Icon, {
+      name: "upload",
+      size: 24,
+      color: "#86868b"
+    })), React.createElement("div", {
+      style: {
+        color: "#f5f5f7",
+        fontSize: 15,
+        fontWeight: 500,
+        marginBottom: 4
+      }
+    }, "Klikněte pro nahrání / focení"), React.createElement("div", {
+      style: {
+        color: "#555",
+        fontSize: 12
+      }
+    }, "JPG, PNG nebo PDF · max 10 MB")), React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 8
+      }
+    }, React.createElement("button", {
+      onClick: () => advance(phase === 1 ? "idFront" : "idBack"),
+      style: {
+        flex: 1,
+        padding: "12px",
+        background: "transparent",
+        border: "1px solid #333",
+        borderRadius: 12,
+        color: "#f5f5f7",
+        fontSize: 13,
+        fontWeight: 500,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8
+      }
+    }, React.createElement(Icon, {
+      name: "upload",
+      size: 14
+    }), " Nahrát soubor"), React.createElement("button", {
+      onClick: () => advance(phase === 1 ? "idFront" : "idBack"),
+      style: {
+        flex: 1,
+        padding: "12px",
+        background: "#f5f5f7",
+        border: "none",
+        borderRadius: 12,
+        color: "#000",
+        fontSize: 13,
+        fontWeight: 600,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8
+      }
+    }, "Otevřít fotoaparát"))), phase === 3 && React.createElement("div", null, React.createElement("h3", {
+      style: {
+        color: "#f5f5f7",
+        fontSize: 17,
+        fontWeight: 600,
+        margin: "0 0 4px"
+      }
+    }, "Selfie verifikace"), React.createElement("p", {
+      style: {
+        color: "#86868b",
+        fontSize: 13,
+        margin: "0 0 16px"
+      }
+    }, "Porovnáme vaši tvář s dokladem. Dívejte se přímo do kamery."), React.createElement("div", {
+      style: {
+        width: 180,
+        height: 180,
+        borderRadius: "50%",
+        border: "3px solid #333",
+        margin: "0 auto 20px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "#000"
+      }
+    }, React.createElement(Icon, {
+      name: "eye",
+      size: 48,
+      color: "#333"
+    })), React.createElement("button", {
+      onClick: () => advance("selfie"),
+      style: {
+        width: "100%",
+        padding: "14px",
+        background: "#f5f5f7",
+        border: "none",
+        borderRadius: 12,
+        color: "#000",
+        fontSize: 14,
+        fontWeight: 600
+      }
+    }, "Pořídit selfie")), phase === 4 && React.createElement("div", null, React.createElement("h3", {
+      style: {
+        color: "#f5f5f7",
+        fontSize: 17,
+        fontWeight: 600,
+        margin: "0 0 4px"
+      }
+    }, "Liveness check"), React.createElement("p", {
+      style: {
+        color: "#86868b",
+        fontSize: 13,
+        margin: "0 0 16px"
+      }
+    }, "Otočte hlavu pomalu doleva a doprava."), React.createElement("div", {
+      style: {
+        display: "flex",
+        justifyContent: "center",
+        gap: 24,
+        margin: "24px 0"
+      }
+    }, ["←", "●", "→"].map((d, i) => React.createElement("div", {
+      key: i,
+      style: {
+        width: 48,
+        height: 48,
+        borderRadius: "50%",
+        border: "2px solid #333",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        color: "#86868b",
+        fontSize: 20
+      }
+    }, d))), React.createElement("button", {
+      onClick: () => advance("liveness"),
+      style: {
+        width: "100%",
+        padding: "14px",
+        background: "#f5f5f7",
+        border: "none",
+        borderRadius: 12,
+        color: "#000",
+        fontSize: 14,
+        fontWeight: 600
+      }
+    }, "Spustit liveness check")), phase === 5 && React.createElement("div", null, React.createElement("h3", {
+      style: {
+        color: "#f5f5f7",
+        fontSize: 17,
+        fontWeight: 600,
+        margin: "0 0 4px"
+      }
+    }, "Firemní dokumenty"), React.createElement("p", {
+      style: {
+        color: "#86868b",
+        fontSize: 13,
+        margin: "0 0 16px"
+      }
+    }, "Nahrajte výpis z obchodního rejstříku a potvrzení o sídle."), toggleCard("file-text", "Výpis z obchodního rejstříku", "PDF, max 90 dní starý", files.or, () => {
+      setFiles(f => ({
+        ...f,
+        or: true
+      }));
+      setStepData(d => ({
+        ...d,
+        files: {
+          ...d.files,
+          or: true
+        }
+      }));
+    }), toggleCard("home", "Potvrzení o sídle", "Nájemní smlouva nebo výpis z katastru", files.address, () => {
+      const nf = {
+        ...files,
+        or: true,
+        address: true
+      };
+      setFiles(nf);
+      setStepData(d => ({
+        ...d,
+        files: nf,
+        kycPhase: 6
+      }));
+      setPhase(6);
+    }))), processingBar("Ověřuji dokumenty a identitu přes Sumsub API…"));
+  }
+
+  // ── STEP 2: Compliance — Connect monitoring APIs ──
+  if (step.id === 2) {
+    const [apis, setApis] = useState(stepData.apis || {});
+    const toggleApi = k => {
+      const na = {
+        ...apis,
+        [k]: !apis[k]
+      };
+      setApis(na);
+      setStepData({
+        ...stepData,
+        apis: na
+      });
+    };
+    const apiList = [{
+      key: "comply",
+      name: "ComplyAdvantage",
+      desc: "Sankční seznamy, PEP, Adverse Media",
+      icon: "shield"
+    }, {
+      key: "chain",
+      name: "Chainalysis",
+      desc: "Blockchain transaction monitoring",
+      icon: "eye"
+    }, {
+      key: "elliptic",
+      name: "Elliptic",
+      desc: "Crypto risk scoring & analytics",
+      icon: "trending-up"
+    }, {
+      key: "myriad",
+      name: "Myriad.ai",
+      desc: "Regulatory compliance — 220+ změn denně, MiCA, DORA, GDPR, AML",
+      icon: "eye"
+    }];
+    const thresholds = [{
+      l: "Risk tolerance",
+      v: "Střední"
+    }, {
+      l: "Alert frekvence",
+      v: "Real-time"
+    }, {
+      l: "Reporting",
+      v: "Automatický"
+    }];
+    return React.createElement("div", null, React.createElement("div", {
+      style: card
+    }, React.createElement("h3", {
+      style: {
+        color: "#f5f5f7",
+        fontSize: 18,
+        fontWeight: 600,
+        margin: "0 0 4px",
+        letterSpacing: "-0.02em"
+      }
+    }, "Připojení compliance API"), React.createElement("p", {
+      style: {
+        color: "#86868b",
+        fontSize: 13,
+        margin: "0 0 20px"
+      }
+    }, "Aktivujte monitoring služby pro nepřetržitý dohled."), apiList.map(a => React.createElement("div", {
+      key: a.key,
+      onClick: () => toggleApi(a.key),
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: 14,
+        padding: 18,
+        border: `1px solid ${apis[a.key] ? "#f5f5f7" : "#333"}`,
+        borderRadius: 14,
+        marginBottom: 10,
+        cursor: "pointer",
+        transition: "all .2s"
+      }
+    }, React.createElement("div", {
+      style: {
+        width: 44,
+        height: 44,
+        borderRadius: 12,
+        background: apis[a.key] ? "#f5f5f7" : "#1d1d1f",
+        border: apis[a.key] ? "none" : "1px solid #333",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        transition: "all .2s"
+      }
+    }, React.createElement(Icon, {
+      name: a.icon,
+      size: 18,
+      color: apis[a.key] ? "#000" : "#86868b"
+    })), React.createElement("div", {
+      style: {
+        flex: 1
+      }
+    }, React.createElement("div", {
+      style: {
+        color: "#f5f5f7",
+        fontSize: 15,
+        fontWeight: 500
+      }
+    }, a.name), React.createElement("div", {
+      style: {
+        color: "#555",
+        fontSize: 12
+      }
+    }, a.desc)), React.createElement("div", {
+      style: {
+        width: 44,
+        height: 26,
+        borderRadius: 13,
+        background: apis[a.key] ? "#30d158" : "#333",
+        padding: 2,
+        transition: "all .2s",
+        display: "flex",
+        alignItems: apis[a.key] ? "center" : "center",
+        justifyContent: apis[a.key] ? "flex-end" : "flex-start"
+      }
+    }, React.createElement("div", {
+      style: {
+        width: 22,
+        height: 22,
+        borderRadius: 11,
+        background: "#fff",
+        transition: "all .2s"
+      }
+    }))))), React.createElement("div", {
+      style: {
+        ...card,
+        marginTop: 12
+      }
+    }, React.createElement("h3", {
+      style: {
+        color: "#f5f5f7",
+        fontSize: 16,
+        fontWeight: 600,
+        margin: "0 0 16px"
+      }
+    }, "Nastavení monitoring pravidel"), thresholds.map(t => React.createElement("div", {
+      key: t.l,
+      style: {
+        display: "flex",
+        justifyContent: "space-between",
+        padding: "14px 0",
+        borderBottom: "1px solid #222"
+      }
+    }, React.createElement("span", {
+      style: {
+        color: "#86868b",
+        fontSize: 14
+      }
+    }, t.l), React.createElement("span", {
+      style: {
+        color: "#f5f5f7",
+        fontSize: 14,
+        fontWeight: 500
+      }
+    }, t.v)))), processingBar("Aktivuji compliance monitoring a provádím první scan…"));
+  }
+
+  // ── STEP 3: BlockID — Blockchain identity creation ──
+  if (step.id === 3) {
+    const [gen, setGen] = useState(stepData.blockGen || 0);
+    const startGen = () => {
+      if (gen === 0) {
+        setGen(1);
+        setTimeout(() => {
+          setGen(2);
+          setStepData({
+            ...stepData,
+            blockGen: 2
+          });
+        }, 1500);
+      }
+    };
+    return React.createElement("div", null, React.createElement("div", {
+      style: card
+    }, React.createElement("h3", {
+      style: {
+        color: "#f5f5f7",
+        fontSize: 18,
+        fontWeight: 600,
+        margin: "0 0 4px",
+        letterSpacing: "-0.02em"
+      }
+    }, "Generování BlockID"), React.createElement("p", {
+      style: {
+        color: "#86868b",
+        fontSize: 13,
+        margin: "0 0 20px"
+      }
+    }, "Decentralizovaná identita na Polymath blockchainu.")),
+    React.createElement("div", {style:card},
+      React.createElement("h3", {style:{color:"#f5f5f7",fontSize:16,fontWeight:600,margin:"0 0 12px"}}, "Typ blockchain identity"),
+      [{k:"did",n:"DID (Decentralized Identifier)",d:"W3C standard, self-sovereign identita"},{k:"sbt",n:"Soulbound Token (SBT)",d:"Nepřenosný NFT identifikátor na Ethereum"},{k:"vc",n:"Verifiable Credential",d:"Ověřitelné pověření dle EU eIDAS 2.0"},{k:"myriad",n:"Myriad.ai Compliance ID",d:"Regulatorní identita propojená s 80+ regulacemi"}].map(function(opt){return React.createElement("div",{key:opt.k,style:{display:"flex",alignItems:"center",gap:12,padding:"12px 14px",border:"1px solid "+(stepData.blockIdType===opt.k?"#f5f5f7":"#333"),borderRadius:12,marginBottom:6,cursor:"pointer"},onClick:function(){setStepData(Object.assign({},stepData,{blockIdType:opt.k}))}},
+        React.createElement("div",{style:{width:32,height:32,borderRadius:8,background:stepData.blockIdType===opt.k?"#f5f5f7":"#1d1d1f",display:"flex",alignItems:"center",justifyContent:"center"}},
+          React.createElement(Icon,{name:stepData.blockIdType===opt.k?"check":"fingerprint",size:14,color:stepData.blockIdType===opt.k?"#000":"#86868b"})
+        ),
+        React.createElement("div",{style:{flex:1}},
+          React.createElement("div",{style:{color:"#f5f5f7",fontSize:14,fontWeight:500}},opt.n),
+          React.createElement("div",{style:{color:"#555",fontSize:12}},opt.d)
+        )
+      )})
+    ),
+    React.createElement("div", {style:card},
+    subStep(1, "Generování kryptografických klíčů", gen >= 1, gen === 0), subStep(2, "Vytvoření DID dokumentu", gen >= 2, gen === 1), subStep(3, "Registrace na blockchainu", gen >= 2, gen === 1), subStep(4, "Propojení s AML/KYC daty", gen >= 2, gen === 1), gen === 0 && React.createElement("button", {
+      onClick: startGen,
+      style: {
+        marginTop: 20,
+        padding: "14px 28px",
+        background: "#f5f5f7",
+        border: "none",
+        borderRadius: 12,
+        color: "#000",
+        fontSize: 14,
+        fontWeight: 600,
+        cursor: "pointer"
+      }
+    }, "Generovat BlockID"), gen === 1 && React.createElement("div", {
+      style: {
+        marginTop: 20,
+        padding: 16,
+        background: "#000",
+        border: "1px solid #333",
+        borderRadius: 12,
+        display: "flex",
+        alignItems: "center",
+        gap: 10
+      }
+    }, React.createElement(Spinner, {
+      sz: 14
+    }), React.createElement("span", {
+      style: {
+        color: "#86868b",
+        fontSize: 13
+      }
+    }, "Generuji kryptografické klíče…")), gen >= 2 && React.createElement("div", {
+      style: {
+        marginTop: 20,
+        padding: 20,
+        background: "#000",
+        border: "1px solid #333",
+        borderRadius: 14
+      }
+    }, React.createElement("div", {
+      style: {
+        fontFamily: "monospace",
+        color: "#f5f5f7",
+        fontSize: 12,
+        wordBreak: "break-all",
+        padding: 12,
+        background: "#111",
+        borderRadius: 8,
+        marginBottom: 12
+      }
+    }, "did:poly:0x7a3f9c2e1b4d8f6a5e3c7d9b...e9b2"), React.createElement("div", {
+      style: {
+        display: "flex",
+        justifyContent: "center"
+      }
+    }, React.createElement("svg", {
+      width: 120,
+      height: 120,
+      viewBox: "0 0 120 120"
+    }, Array.from({
+      length: 100
+    }, (_, i) => React.createElement("rect", {
+      key: i,
+      x: i % 10 * 12,
+      y: Math.floor(i / 10) * 12,
+      width: 10,
+      height: 10,
+      fill: Math.random() > .5 ? "#f5f5f7" : "#333",
+      rx: 1
+    })))), React.createElement("div", {
+      style: {
+        textAlign: "center",
+        color: "#555",
+        fontSize: 12,
+        marginTop: 8
+      }
+    }, "QR kód vaší digitální identity"))), processingBar("Registruji BlockID na Polymath blockchainu…"));
+  }
+
+  // ── STEP 4: Dashboard — Company profile builder ──
+  if (step.id === 4) {
+    const [profile, setProfile] = useState(stepData.profile || {});
+    const toggle = k => {
+      const np = {
+        ...profile,
+        [k]: true
+      };
+      setProfile(np);
+      setStepData({
+        ...stepData,
+        profile: np
+      });
+    };
+    return React.createElement("div", null, React.createElement("div", {
+      style: card
+    }, React.createElement("h3", {
+      style: {
+        color: "#f5f5f7",
+        fontSize: 18,
+        fontWeight: 600,
+        margin: "0 0 4px",
+        letterSpacing: "-0.02em"
+      }
+    }, "Vytvořte profil firmy"), React.createElement("p", {
+      style: {
+        color: "#86868b",
+        fontSize: 13,
+        margin: "0 0 20px"
+      }
+    }, "Vaše centrum na platformě — investoři uvidí tento profil."), toggleCard("upload", "Logo & Branding", "Nahrajte logo firmy (SVG, PNG)", profile.logo, () => toggle("logo")), toggleCard("file-text", "Popis firmy", "Představte svou firmu investorům", profile.desc, () => toggle("desc")), toggleCard("users", "Tým", "Přidejte členy vedení a klíčové lidi", profile.team, () => toggle("team")), toggleCard("trending-up", "Video Pitch", "Nahrajte 2-5min video prezentaci", profile.video, () => toggle("video")), toggleCard("eye", "Sociální sítě", "LinkedIn, Twitter, Web", profile.social, () => toggle("social"))), React.createElement("div", {
+      style: {
+        ...card,
+        marginTop: 12
+      }
+    }, React.createElement("h3", {
+      style: {
+        color: "#86868b",
+        fontSize: 11,
+        fontWeight: 600,
+        textTransform: "uppercase",
+        letterSpacing: "0.08em",
+        margin: "0 0 16px"
+      }
+    }, "Náhled profilu"), React.createElement("div", {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: 14,
+        padding: 16,
+        background: "#000",
+        borderRadius: 14,
+        border: "1px solid #333"
+      }
+    }, React.createElement("div", {
+      style: {
+        width: 52,
+        height: 52,
+        borderRadius: 14,
+        background: profile.logo ? "#f5f5f7" : "#222",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        color: profile.logo ? "#000" : "#555",
+        fontSize: 22,
+        fontWeight: 800
+      }
+    }, profile.logo ? "M" : "?"), React.createElement("div", null, React.createElement("div", {
+      style: {
+        color: "#f5f5f7",
+        fontSize: 16,
+        fontWeight: 600
+      }
+    }, "Moje Firma s.r.o."), React.createElement("div", {
+      style: {
+        color: "#555",
+        fontSize: 12
+      }
+    }, `${Object.values(profile).filter(Boolean).length}/5 sekcí vyplněno`)))), processingBar("Vytvářím firemní dashboard a generuji profil…"));
+  }
+
+  // ── STEP 5: AI WhitePaper — Triple-AI generator ──
+  // ── STEP 5: Funding Navigator ──
+  if (step.id === 5) {
+    const fundTypes = ["Dotace EU", "Národní granty", "Alternativní financování", "Venture Capital", "Angel investors"];
+    const [selected, setSelected] = useState(stepData.fundTypes || {});
+    const toggle = k => {
+      const ns = {...selected, [k]: !selected[k]};
+      setSelected(ns);
+      setStepData({...stepData, fundTypes: ns});
+    };
+    return React.createElement("div", null, React.createElement("div", {
+      style: card
+    }, React.createElement("h3", {
+      style: {color: "#f5f5f7", fontSize: 18, fontWeight: 600, margin: "0 0 4px", letterSpacing: "-0.02em"}
+    }, "Funding Navigator"), React.createElement("p", {
+      style: {color: "#86868b", fontSize: 13, margin: "0 0 20px"}
+    }, "Identifikace dotací, grantů a alternativních zdrojů financování pro váš projekt."),
+    fundTypes.map(ft => React.createElement("div", {
+      key: ft, onClick: () => toggle(ft),
+      style: {display:"flex",alignItems:"center",justifyContent:"space-between",padding:"14px 16px",border:"1px solid #333",borderRadius:12,marginBottom:8,cursor:"pointer"}
+    }, React.createElement("span", {style:{color:"#f5f5f7",fontSize:14}}, ft),
+    React.createElement("div", {style:{width:44,height:26,borderRadius:13,background:selected[ft]?"#30d158":"#333",padding:2,transition:"all .2s",display:"flex",alignItems:"center",justifyContent:selected[ft]?"flex-end":"flex-start"}},
+      React.createElement("div", {style:{width:22,height:22,borderRadius:11,background:"#fff",transition:"all .2s"}})))),
+    React.createElement("div", {style:{marginTop:12,padding:14,background:"#000",borderRadius:12,border:"1px solid #333"}},
+      React.createElement("div", {style:{color:"#86868b",fontSize:12}}, `${Object.values(selected).filter(Boolean).length}/${fundTypes.length} zdrojů vybráno`))),
+    processingBar("Analyzuji profil firmy a hledám relevantní dotační programy…"));
+  }
+
+  // ── STEP 6: AI WhitePaper ──
+  if (step.id === 6) {
+    const [answers, setAnswers] = useState(stepData.wp || {});
+    const [aiPhase, setAiPhase] = useState(0);
+    const qs = [{q:"Jaký je hlavní produkt nebo služba vaší firmy?",hint:"Stručně popište core business…"},{q:"Kdo je váš cílový zákazník?",hint:"B2B, B2C, segment trhu…"},{q:"Jaký problém řešíte a jak?",hint:"Pain point a vaše řešení…"},{q:"Kolik tokenů chcete emitovat a proč?",hint:"Celková emise, utility, governance…"},{q:"Jaká je vaše revenue strategie?",hint:"Business model, pricing…"}];
+    const update = (i, v) => {const na={...answers,[i]:v};setAnswers(na);setStepData({...stepData,wp:na})};
+    const filled = Object.keys(answers).filter(k => answers[k] && answers[k].length > 0).length;
+    return React.createElement("div", null, React.createElement("div", {style:card},
+      React.createElement("div",{style:{display:"flex",alignItems:"center",gap:12,marginBottom:20}},
+        React.createElement("div",{style:{width:40,height:40,borderRadius:10,background:"#f5f5f7",display:"flex",alignItems:"center",justifyContent:"center"}},
+          React.createElement(Icon,{name:"file-text",size:20,color:"#000"})),
+        React.createElement("div",null,
+          React.createElement("div",{style:{color:"#f5f5f7",fontSize:18,fontWeight:600}},"AI WhitePaper Generátor"),
+          React.createElement("div",{style:{color:"#86868b",fontSize:13}},"Trojitá AI · Profesionální dokument"))),
+      React.createElement("div",{style:{display:"flex",gap:8,marginBottom:24}},
+        ["Claude","ChatGPT","Gemini"].map((ai,i)=>React.createElement("div",{key:ai,style:{flex:1,padding:"10px 12px",background:i<=aiPhase?"#f5f5f710":"#000",border:`1px solid ${i<=aiPhase?"#f5f5f730":"#333"}`,borderRadius:10,textAlign:"center"}},
+          React.createElement("div",{style:{color:i<=aiPhase?"#f5f5f7":"#555",fontSize:13,fontWeight:500}},ai),
+          React.createElement("div",{style:{color:"#555",fontSize:11,marginTop:2}},["Analýza & struktura","Obsah & data","Review & QA"][i])))),
+      React.createElement("div",{style:{marginBottom:16,display:"flex",justifyContent:"space-between",alignItems:"center"}},
+        React.createElement("span",{style:{color:"#86868b",fontSize:12,fontWeight:500}},"Vyplněno"),
+        React.createElement("span",{style:{color:"#f5f5f7",fontSize:12,fontWeight:600}},`${filled}/${qs.length}`)),
+      React.createElement("div",{style:{height:3,background:"#222",borderRadius:2,marginBottom:24}},
+        React.createElement("div",{style:{height:3,background:"#f5f5f7",borderRadius:2,width:`${filled/qs.length*100}%`,transition:"width .3s"}})),
+      qs.map((q,i)=>React.createElement("div",{key:i,style:{marginBottom:16}},
+        React.createElement("label",{style:{color:"#86868b",fontSize:13,fontWeight:500,marginBottom:6,display:"block"}},q.q),
+        React.createElement("textarea",{value:answers[i]||"",onChange:e=>update(i,e.target.value),placeholder:q.hint,style:{...inp,minHeight:56,resize:"vertical",background:"#000"}})))),
+    processingBar("AI trojice generuje WhitePaper — Claude analyzuje, ChatGPT píše, Gemini kontroluje…"));
+  }
+
+  // ── STEP 7: WhitePaper Draft & Review ──
+  if (step.id === 7) {
+    const sections = ["Tokenomika", "Roadmapa", "Risk analýza", "Tým & role", "Právní stanovisko", "Finanční model"];
+    const [synced, setSynced] = useState(stepData.synced || {});
+    const toggleSync = s => {const ns={...synced,[s]:!synced[s]};setSynced(ns);setStepData({...stepData,synced:ns})};
+    return React.createElement("div", null, React.createElement("div", {style:card},
+      React.createElement("h3",{style:{color:"#f5f5f7",fontSize:18,fontWeight:600,margin:"0 0 4px",letterSpacing:"-0.02em"}},"WhitePaper Draft & Review"),
+      React.createElement("p",{style:{color:"#86868b",fontSize:13,margin:"0 0 20px"}},"Vyberte sekce z WhitePaperu, které se promítnou do profilu firmy."),
+      sections.map(s=>React.createElement("div",{key:s,onClick:()=>toggleSync(s),style:{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"14px 16px",border:"1px solid #333",borderRadius:12,marginBottom:8,cursor:"pointer"}},
+        React.createElement("span",{style:{color:"#f5f5f7",fontSize:14}},s),
+        React.createElement("div",{style:{width:44,height:26,borderRadius:13,background:synced[s]?"#30d158":"#333",padding:2,transition:"all .2s",display:"flex",alignItems:"center",justifyContent:synced[s]?"flex-end":"flex-start"}},
+          React.createElement("div",{style:{width:22,height:22,borderRadius:11,background:"#fff",transition:"all .2s"}})))),
+      React.createElement("div",{style:{marginTop:12,padding:14,background:"#000",borderRadius:12,border:"1px solid #333"}},
+        React.createElement("div",{style:{color:"#86868b",fontSize:12}},`${Object.values(synced).filter(Boolean).length}/${sections.length} sekcí bude synchronizováno`))),
+    processingBar("Synchronizuji WhitePaper sekce do dashboardu firmy…"));
+  }
+
+  // ── STEP 8: Prezentace projektu a důvěryhodnost ──
+  if (step.id === 8) {
+    const [emails, setEmails] = useState(stepData.emails || "");
+    const [channels, setChannels] = useState(stepData.channels || {});
+    const toggleCh = k => {const nc={...channels,[k]:!channels[k]};setChannels(nc);setStepData({...stepData,channels:nc})};
+    return React.createElement("div", null, React.createElement("div", {style:card},
+      React.createElement("h3",{style:{color:"#f5f5f7",fontSize:18,fontWeight:600,margin:"0 0 4px",letterSpacing:"-0.02em"}},"Prezentace projektu"),
+      React.createElement("p",{style:{color:"#86868b",fontSize:13,margin:"0 0 20px"}},"Budování sítě partnerů a podporovatelů — sdílejte vývoj projektu."),
+      React.createElement("label",{style:{...label,marginTop:12}},"Pozvěte e-mailem"),
+      React.createElement("textarea",{value:emails,onChange:e=>{setEmails(e.target.value);setStepData({...stepData,emails:e.target.value})},placeholder:"jan@firma.cz, petra@investor.cz…",style:{...inp,minHeight:60,resize:"vertical",background:"#000",marginBottom:16}}),
+      React.createElement("label",{style:label},"Komunikační kanály"),
+      ["Diskuzní fórum","Q&A sekce","Novinky & Updaty","Investor chat"].map(ch=>React.createElement("div",{key:ch,onClick:()=>toggleCh(ch),style:{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"12px 14px",border:"1px solid #333",borderRadius:10,marginBottom:6,cursor:"pointer"}},
+        React.createElement("span",{style:{color:"#f5f5f7",fontSize:14}},ch),
+        React.createElement("div",{style:{width:44,height:26,borderRadius:13,background:channels[ch]?"#30d158":"#333",padding:2,transition:"all .2s",display:"flex",alignItems:"center",justifyContent:channels[ch]?"flex-end":"flex-start"}},
+          React.createElement("div",{style:{width:22,height:22,borderRadius:11,background:"#fff",transition:"all .2s"}}))))),
+    processingBar("Inicializuji komunitní prostor a rozesílám pozvánky…"));
+  }
+
+  // ── STEP 9: TokenStore (interní režim) ──
+  if (step.id === 9) {
+    const [items] = React.useState([
+      { label: "Profil firmy", done: true },
+      { label: "WhitePaper", done: true },
+      { label: "Token model", done: false },
+      { label: "Prezentační stránka", done: false },
+      { label: "Compliance check", done: false }
+    ]);
+    return React.createElement("div", { style: card },
+      React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 20 } },
+        React.createElement("span", { style: { background: "#f5a62320", color: "#f5a623", fontSize: 11, fontWeight: 600, padding: "4px 10px", borderRadius: 6, letterSpacing: 1 } }, "INTERNÍ"),
+        React.createElement("span", { style: { color: "#86868b", fontSize: 13 } }, "Uzavřený režim — pouze pro interní tým")
+      ),
+      React.createElement("p", { style: { color: "#f5f5f7", fontSize: 15, lineHeight: 1.6, marginBottom: 20 } },
+        "Váš projekt je nyní v interním režimu TokenStore. Veřejný přístup bude aktivován až po regulatorním schválení."
+      ),
+      items.map((it, i) => React.createElement("div", { key: i, style: { display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: "1px solid #222" } },
+        React.createElement("span", { style: { color: it.done ? "#30d158" : "#86868b", fontSize: 18 } }, it.done ? "✓" : "○"),
+        React.createElement("span", { style: { color: it.done ? "#f5f5f7" : "#86868b", fontSize: 14 } }, it.label)
+      )),
+      processingBar("Připravuji interní TokenStore listing…")
+    );
+  }
+
+  // ── STEP 10: Advisors — Expert panel ──
+  if (step.id === 10) {
+    const advisors = [
+      { name: "Legal Advisor", spec: "MiCA & regulace", rating: "★★★★★" },
+      { name: "Financial Advisor", spec: "Tokenomics & valuace", rating: "★★★★☆" },
+      { name: "Technical Advisor", spec: "Smart contracts & security", rating: "★★★★★" },
+      { name: "Business Advisor", spec: "Go-to-market & growth", rating: "★★★★☆" }
+    ];
+    return React.createElement("div", { style: card },
+      React.createElement("p", { style: { color: "#f5f5f7", fontSize: 15, lineHeight: 1.6, marginBottom: 20 } },
+        "Platforma vám přidělí tým odborníků, kteří provedou nezávislou kontrolu vašeho projektu."
+      ),
+      advisors.map((a, i) => React.createElement("div", { key: i, style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 0", borderBottom: "1px solid #222" } },
+        React.createElement("div", null,
+          React.createElement("div", { style: { color: "#f5f5f7", fontSize: 14, fontWeight: 500 } }, a.name),
+          React.createElement("div", { style: { color: "#86868b", fontSize: 12, marginTop: 2 } }, a.spec)
+        ),
+        React.createElement("span", { style: { color: "#f5a623", fontSize: 13 } }, a.rating)
+      )),
+      processingBar("Přiřazuji advisors k vašemu projektu…")
+    );
+  }
+
+  // ── STEP 11: Trezor a tokenový model ──
+  if (step.id === 11) {
+    const [expanded, setExpanded] = React.useState(null);
+    const vaultItems = [
+      { title: "Escrow Vault", desc: "Úschova prostředků s podmíněným uvolněním" },
+      { title: "Reward Pool", desc: "Fond pro odměňování token holderů" },
+      { title: "Token Model", desc: "Distribuce, vesting, cliff periody" },
+      { title: "Multi-sig správa", desc: "Vícenásobné podpisy pro bezpečnost transakcí" }
+    ];
+    return React.createElement("div", { style: card },
+      React.createElement("p", { style: { color: "#f5f5f7", fontSize: 15, lineHeight: 1.6, marginBottom: 20 } },
+        "Blockchain trezor s Escrow a Reward Pool. Konfigurace tokenového modelu pro váš projekt."
+      ),
+      vaultItems.map((vi, i) => React.createElement("div", { key: i, onClick: () => setExpanded(expanded === i ? null : i),
+        style: { padding: "14px 0", borderBottom: "1px solid #222", cursor: "pointer" } },
+        React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
+          React.createElement("span", { style: { color: "#f5f5f7", fontSize: 14, fontWeight: 500 } }, vi.title),
+          React.createElement("span", { style: { color: "#86868b", fontSize: 12, transition: "transform .2s", transform: expanded === i ? "rotate(180deg)" : "rotate(0)" } }, "▾")
+        ),
+        expanded === i && React.createElement("p", { style: { color: "#86868b", fontSize: 13, marginTop: 8, lineHeight: 1.5 } }, vi.desc)
+      )),
+      processingBar("Konfiguruji blockchain vault…")
+    );
+  }
+
+  // ── STEP 12: Podání do sandboxu ──
+  if (step.id === 12) {
+    const [sel, setSel] = React.useState(null);
+    const sandboxes = [
+      { code: "LI", name: "Liechtenstein FMA", note: "TVTG — primární jurisdikce" },
+      { code: "CZ", name: "ČNB Sandbox", note: "Český regulatorní sandbox" },
+      { code: "DE", name: "BaFin", note: "Německý sandbox" },
+      { code: "AT", name: "FMA Österreich", note: "Rakouský sandbox" },
+      { code: "EU", name: "DLT Pilot Regime", note: "EU-wide DLT pilot" },
+      { code: "UK", name: "FCA Sandbox", note: "UK regulatorní sandbox" }
+    ];
+    const docs = ["WhitePaper (finální verze)", "Token model", "AML/KYC report", "Legal opinion", "Business plan", "Compliance checklist"];
+    return React.createElement("div", { style: card },
+      React.createElement("p", { style: { color: "#f5f5f7", fontSize: 15, lineHeight: 1.6, marginBottom: 16 } },
+        "Platforma připraví kompletní dokumentaci — vy podáte žádost do vybraného sandboxu."
+      ),
+      React.createElement("div", { style: { marginBottom: 20 } },
+        React.createElement("div", { style: { color: "#86868b", fontSize: 12, marginBottom: 8, textTransform: "uppercase", letterSpacing: 1 } }, "Vyberte jurisdikci"),
+        sandboxes.map((s, i) => React.createElement("div", { key: i, onClick: () => setSel(i),
+          style: { display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: "1px solid #222", cursor: "pointer" } },
+          React.createElement("span", { style: { width: 20, height: 20, borderRadius: 10, border: sel === i ? "2px solid #0a84ff" : "2px solid #555", background: sel === i ? "#0a84ff" : "transparent", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, color: "#fff" } }, sel === i ? "✓" : ""),
+          React.createElement("div", null,
+            React.createElement("span", { style: { color: "#f5f5f7", fontSize: 14, fontWeight: 500 } }, s.code + " — " + s.name),
+            React.createElement("div", { style: { color: "#86868b", fontSize: 12, marginTop: 2 } }, s.note)
+          )
+        ))
+      ),
+      React.createElement("div", { style: { color: "#86868b", fontSize: 12, marginBottom: 8, textTransform: "uppercase", letterSpacing: 1 } }, "Podklady k žádosti"),
+      docs.map((d, i) => React.createElement("div", { key: i, style: { display: "flex", alignItems: "center", gap: 10, padding: "8px 0" } },
+        React.createElement("span", { style: { color: "#30d158", fontSize: 14 } }, "✓"),
+        React.createElement("span", { style: { color: "#f5f5f7", fontSize: 13 } }, d)
+      )),
+      processingBar("Připravuji žádost do regulatorního sandboxu…")
+    );
+  }
+
+  // ── STEP 13: TokenStore — Aktivace po schválení ──
+  if (step.id === 13) {
+    const checks = [
+      { label: "Regulatorní schválení", status: "pending" },
+      { label: "Compliance audit", status: "pending" },
+      { label: "Smart contract audit", status: "pending" },
+      { label: "KYC/AML verifikace", status: "done" },
+      { label: "Legal documentation", status: "done" }
+    ];
+    return React.createElement("div", { style: card },
+      React.createElement("div", { style: { textAlign: "center", marginBottom: 24 } },
+        React.createElement("div", { style: { fontSize: 48, marginBottom: 12 } }, "\u23F3"),
+        React.createElement("div", { style: { background: "#f5a62320", color: "#f5a623", fontSize: 13, fontWeight: 600, padding: "6px 16px", borderRadius: 8, display: "inline-block", letterSpacing: 1 } }, "PENDING"),
+        React.createElement("p", { style: { color: "#86868b", fontSize: 14, marginTop: 12, lineHeight: 1.5 } },
+          "TokenStore bude aktivován po schválení regulátorem. Aktuální stav kontrolních bodů:"
+        )
+      ),
+      checks.map((c, i) => React.createElement("div", { key: i, style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0", borderBottom: "1px solid #222" } },
+        React.createElement("span", { style: { color: "#f5f5f7", fontSize: 14 } }, c.label),
+        React.createElement("span", { style: { color: c.status === "done" ? "#30d158" : "#f5a623", fontSize: 13, fontWeight: 500 } }, c.status === "done" ? "Dokončeno ✓" : "Čeká na schválení ⏳")
+      )),
+      processingBar("Čekám na regulatorní schválení…")
+    );
+  }
+  return React.createElement("div", { style: card },
+    React.createElement("p", { style: { color: "#86868b" } }, "Připravuji krok…")
+  );
+}
+
+// ═══ COMPLETED STEP CONTENT — what the user sees AFTER completing each step ═══
+function CompletedStepContent({
+  step,
+  stepData
+}) {
+  const card = {
+    background: "#1d1d1f",
+    borderRadius: 16,
+    border: "1px solid #333",
+    padding: 28,
+    animation: "fadeUp .4s ease"
+  };
+  const row = (l, v, accent) => React.createElement("div", {
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      padding: "12px 0",
+      borderBottom: "1px solid #222"
+    }
+  }, React.createElement("span", {
+    style: {
+      color: "#86868b",
+      fontSize: 14
+    }
+  }, l), React.createElement("span", {
+    style: {
+      color: accent || "#f5f5f7",
+      fontSize: 14,
+      fontWeight: 500
+    }
+  }, v));
+  const tag = (t, clr = "#f5f5f7") => React.createElement("span", {
+    style: {
+      background: clr == "#f5f5f7" ? "#f5f5f715" : "#1d1d1f",
+      color: clr,
+      fontSize: 12,
+      padding: "5px 12px",
+      borderRadius: 8,
+      fontWeight: 500,
+      border: "1px solid #333",
+      display: "inline-block",
+      margin: "0 4px 4px 0"
+    }
+  }, t);
+
+  // Step 1: AML/KYC — show verification results
+  if (step.id === 1) return React.createElement("div", {
+    style: card
+  }, React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 12,
+      marginBottom: 20
+    }
+  }, React.createElement("div", {
+    style: {
+      width: 40,
+      height: 40,
+      borderRadius: 10,
+      background: "#f5f5f7",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center"
+    }
+  }, React.createElement(Icon, {
+    name: "shield",
+    size: 20,
+    color: "#000"
+  })), React.createElement("div", null, React.createElement("div", {
+    style: {
+      color: "#f5f5f7",
+      fontSize: 17,
+      fontWeight: 600
+    }
+  }, "Verifikace dokončena"), React.createElement("div", {
+    style: {
+      color: "#86868b",
+      fontSize: 13
+    }
+  }, "Sumsub API · 3 dokumenty ověřeny"))), row("Obchodní rejstřík", "Ověřen ✓", "#30d158"), row("Doklad totožnosti", "Ověřen ✓", "#30d158"), row("Potvrzení o sídle", "Ověřeno ✓", "#30d158"), row("AML Risk skóre", "Low Risk", "#30d158"), row("KYC Status", "Schváleno", "#30d158"), row("Datum ověření", "26.2.2026"));
+
+  // Step 2: Compliance
+  if (step.id === 2) return React.createElement("div", {
+    style: card
+  }, React.createElement("h3", {
+    style: {
+      color: "#f5f5f7",
+      fontSize: 20,
+      fontWeight: 600,
+      margin: "0 0 20px",
+      letterSpacing: "-0.02em"
+    }
+  }, "Compliance Monitoring — Aktivní"), row("Sankční seznamy", "Aktivní", "#30d158"), row("PEP databáze", "Aktivní", "#30d158"), row("Adverse Media", "Aktivní", "#30d158"), row("Blockchain monitoring", "Aktivní", "#30d158"), row("Provider", "ComplyAdvantage + Chainalysis + Myriad.ai"), row("Monitoring", "24/7 nepřetržitý"), row("Poslední scan", "26.2.2026, 10:45"));
+
+  // Step 3: BlockID
+  if (step.id === 3) return React.createElement("div", {
+    style: card
+  }, React.createElement("h3", {
+    style: {
+      color: "#f5f5f7",
+      fontSize: 20,
+      fontWeight: 600,
+      margin: "0 0 20px",
+      letterSpacing: "-0.02em"
+    }
+  }, "BlockID — Digitální Identita"), React.createElement("div", {
+    style: {
+      background: "#000",
+      borderRadius: 14,
+      padding: 20,
+      border: "1px solid #333",
+      marginBottom: 16
+    }
+  }, React.createElement("div", {
+    style: {
+      fontFamily: "monospace",
+      color: "#f5f5f7",
+      fontSize: 13,
+      wordBreak: "break-all",
+      marginBottom: 12
+    }
+  }, "BlockID: did:poly:0x7a3f9c2e1b4d8f6a...e9b2"), row("AML/KYC", "Verified ✓", "#30d158"), row("Compliance Score", "87/100"), row("Dynamic Rating", "A-"), row("Network", "Polymath"), row("Blockchain", "Ethereum L2")));
+
+  // Step 4: Dashboard
+  if (step.id === 4) return React.createElement("div", {
+    style: card
+  }, React.createElement("h3", {
+    style: {
+      color: "#f5f5f7",
+      fontSize: 20,
+      fontWeight: 600,
+      margin: "0 0 20px",
+      letterSpacing: "-0.02em"
+    }
+  }, "Dashboard firmy — Aktivní"), React.createElement("div", {
+    style: {
+      display: "grid",
+      gridTemplateColumns: "1fr 1fr",
+      gap: 12
+    }
+  }, [{
+    t: "Logo & Branding",
+    s: "Nahráno"
+  }, {
+    t: "Popis firmy",
+    s: "2 450 znaků"
+  }, {
+    t: "Video Pitch",
+    s: "3:24 min"
+  }, {
+    t: "Tým",
+    s: "4 členové"
+  }].map(x => React.createElement("div", {
+    key: x.t,
+    style: {
+      padding: 20,
+      background: "#000",
+      borderRadius: 14,
+      border: "1px solid #333"
+    }
+  }, React.createElement("div", {
+    style: {
+      color: "#86868b",
+      fontSize: 12,
+      marginBottom: 8
+    }
+  }, x.t), React.createElement("div", {
+    style: {
+      color: "#f5f5f7",
+      fontSize: 18,
+      fontWeight: 600
+    }
+  }, x.s)))), React.createElement("div", {
+    style: {
+      marginTop: 16
+    }
+  }, row("Profil URL", "digitalni-kapital.cz/firma/moje-firma"), row("Viditelnost", "Veřejný"), row("Poslední úprava", "26.2.2026"),
+    React.createElement("div", {style:{marginTop:20,padding:24,background:"#000",borderRadius:14,border:"1px solid #333"}},
+      React.createElement("div", {style:{color:"#86868b",fontSize:11,fontWeight:600,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:12}}, "Náhled dashboardu firmy"),
+      React.createElement("div", {style:{display:"flex",alignItems:"center",gap:14,marginBottom:16}},
+        React.createElement("div", {style:{width:56,height:56,borderRadius:14,background:"#f5f5f7",display:"flex",alignItems:"center",justifyContent:"center",color:"#000",fontSize:22,fontWeight:800}}, "M"),
+        React.createElement("div", null,
+          React.createElement("div", {style:{color:"#f5f5f7",fontSize:18,fontWeight:600}}, "Moje Firma s.r.o."),
+          React.createElement("div", {style:{color:"#86868b",fontSize:13}}, "Technologie · Praha · Rating A-")
+        )
+      ),
+      React.createElement("div", {style:{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}},
+        [{l:"Compliance",v:"87%"},{l:"Investoři",v:"0"},{l:"Rating",v:"A-"}].map(x=>
+          React.createElement("div", {key:x.l,style:{padding:12,background:"#1d1d1f",borderRadius:10,textAlign:"center"}},
+            React.createElement("div", {style:{color:"#f5f5f7",fontSize:18,fontWeight:700}}, x.v),
+            React.createElement("div", {style:{color:"#86868b",fontSize:11,marginTop:2}}, x.l)
+          )
+        )
+      )
+    )));
+
+  // Step 5: WhitePaper
+  // ── Completion: Step 5 — Funding Navigator ──
+  if (step.id === 5) return React.createElement("div", { style: card },
+    React.createElement("h3", { style: { color: "#f5f5f7", fontSize: 20, fontWeight: 600, margin: "0 0 20px", letterSpacing: "-0.02em" } }, "Funding Navigator — Dokončeno"),
+    row("Identifikované programy", "12"),
+    row("Dotace EU", "3 programy"),
+    row("Národní granty", "4 programy"),
+    row("Alternativní financování", "5 zdrojů"),
+    row("Celkový potenciál", "€ 2.4M", "#30d158"),
+    row("Stav", "Analýza dokončena", "#30d158")
+  );
+
+  // ── Completion: Step 6 — AI WhitePaper ──
+  if (step.id === 6) return React.createElement("div", { style: card },
+    React.createElement("h3", { style: { color: "#f5f5f7", fontSize: 20, fontWeight: 600, margin: "0 0 20px", letterSpacing: "-0.02em" } }, "AI WhitePaper — Vygenerován"),
+    React.createElement("div", { style: { display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" } },
+      tag("Claude ✓"), tag("ChatGPT ✓"), tag("Gemini ✓")
+    ),
+    row("Stránky", "47"),
+    row("Tokenomika", "Detailní model"),
+    row("Roadmapa", "24 měsíců"),
+    row("Risk analýza", "Zahrnuta"),
+    row("Právní stanovisko", "Vygenerováno"),
+    row("Jazyk", "Čeština + Angličtina"),
+    row("Formát", "PDF + interaktivní")
+  );
+
+  // ── Completion: Step 7 — WhitePaper Draft & Review ──
+  if (step.id === 7) return React.createElement("div", { style: card },
+    React.createElement("h3", { style: { color: "#f5f5f7", fontSize: 20, fontWeight: 600, margin: "0 0 20px", letterSpacing: "-0.02em" } }, "WhitePaper Draft & Review — Synchronizováno"),
+    row("Sekce synchronizovány", "12 / 12"),
+    row("Dashboard profil", "Aktualizován", "#30d158"),
+    row("Kompletnost dat", "94 %", "#30d158"),
+    row("Připomínky", "0 nevyřízených"),
+    row("Status", "Schváleno", "#30d158")
+  );
+
+  // ── Completion: Step 8 — Prezentace projektu ──
+  if (step.id === 8) return React.createElement("div", { style: card },
+    React.createElement("h3", { style: { color: "#f5f5f7", fontSize: 20, fontWeight: 600, margin: "0 0 20px", letterSpacing: "-0.02em" } }, "Prezentace projektu — Aktivní"),
+    row("Prezentační stránka", "Publikována", "#30d158"),
+    row("Kontakty v síti", "24"),
+    row("Email kanál", "Aktivní"),
+    row("Sdílené materiály", "WhitePaper, Pitch Deck"),
+    row("Status", "Komunita roste", "#30d158")
+  );
+
+  // ── Completion: Step 9 — TokenStore (interní režim) ──
+  if (step.id === 9) return React.createElement("div", { style: card },
+    React.createElement("h3", { style: { color: "#f5f5f7", fontSize: 20, fontWeight: 600, margin: "0 0 20px", letterSpacing: "-0.02em" } }, "TokenStore — Interní režim aktivní"),
+    React.createElement("div", { style: { display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" } },
+      React.createElement("span", { style: { background: "#f5a62320", color: "#f5a623", fontSize: 11, fontWeight: 600, padding: "4px 10px", borderRadius: 6, letterSpacing: 1 } }, "INTERNÍ")
+    ),
+    row("Profil firmy", "Nahrán ✓"),
+    row("WhitePaper", "Připojen ✓"),
+    row("Token model", "Konfigurace probíhá"),
+    row("Veřejný přístup", "Uzavřený", "#f5a623"),
+    row("Status", "Interní režim", "#f5a623")
+  );
+
+  // ── Completion: Step 10 — Advisors ──
+  if (step.id === 10) return React.createElement("div", { style: card },
+    React.createElement("h3", { style: { color: "#f5f5f7", fontSize: 20, fontWeight: 600, margin: "0 0 20px", letterSpacing: "-0.02em" } }, "Advisors — Tým přiřazen"),
+    row("Legal Advisor", "Přiřazen ✓"),
+    row("Financial Advisor", "Přiřazen ✓"),
+    row("Technical Advisor", "Přiřazen ✓"),
+    row("Business Advisor", "Přiřazen ✓"),
+    row("Nezávislá kontrola", "Probíhá", "#f5a623")
+  );
+
+  // ── Completion: Step 11 — Trezor a tokenový model ──
+  if (step.id === 11) return React.createElement("div", { style: card },
+    React.createElement("h3", { style: { color: "#f5f5f7", fontSize: 20, fontWeight: 600, margin: "0 0 20px", letterSpacing: "-0.02em" } }, "Trezor & Token Model — Nakonfigurováno"),
+    row("Escrow Vault", "Aktivní ✓"),
+    row("Reward Pool", "Nastaven ✓"),
+    row("Token distribuce", "Definována ✓"),
+    row("Vesting schedule", "12 měsíců cliff"),
+    row("Multi-sig", "3 z 5 podpisů"),
+    row("Status", "Vault uzamčen", "#30d158")
+  );
+
+  // ── Completion: Step 12 — Podání do sandboxu ──
+  if (step.id === 12) return React.createElement("div", { style: card },
+    React.createElement("h3", { style: { color: "#f5f5f7", fontSize: 20, fontWeight: 600, margin: "0 0 20px", letterSpacing: "-0.02em" } }, "Sandbox — Žádost podána"),
+    row("Jurisdikce", "Liechtenstein FMA"),
+    row("WhitePaper", "Přiložen ✓"),
+    row("Token model", "Přiložen ✓"),
+    row("AML/KYC report", "Přiložen ✓"),
+    row("Legal opinion", "Přiložen ✓"),
+    row("Status žádosti", "Odesláno — čeká na review", "#f5a623")
+  );
+
+  // ── Completion: Step 13 — TokenStore Aktivace ──
+  if (step.id === 13) return React.createElement("div", { style: { ...card, textAlign: "center", padding: 40 } },
+    React.createElement("div", { style: { fontSize: 48, marginBottom: 12 } }, "\u23F3"),
+    React.createElement("div", { style: { background: "#f5a62320", color: "#f5a623", fontSize: 13, fontWeight: 600, padding: "6px 16px", borderRadius: 8, display: "inline-block", letterSpacing: 1, marginBottom: 16 } }, "PENDING"),
+    React.createElement("h2", { style: { color: "#f5f5f7", fontSize: 28, fontWeight: 700, margin: "0 0 8px", letterSpacing: "-0.03em" } }, "TokenStore — Čeká na aktivaci"),
+    React.createElement("p", { style: { color: "#86868b", fontSize: 15, margin: "0 0 24px" } }, "Aktivace trhu je možná výhradně po regulatorním schválení a následném posouzení dle příslušného EU právního rámce."),
+    React.createElement("div", { style: { textAlign: "left" } },
+      row("Regulatorní schválení", "Čeká ⏳"),
+      row("Compliance audit", "Čeká ⏳"),
+      row("Smart contract audit", "Čeká ⏳"),
+      row("KYC/AML verifikace", "Dokončeno ✓", "#30d158"),
+      row("Legal documentation", "Dokončeno ✓", "#30d158")
+    )
+  );
+
+  return React.createElement("div", { style: card },
+    React.createElement("p", { style: { color: "#86868b" } }, "Krok dokončen.")
+  );
+}
+
+// ═══ NOTIFICATIONS ═══
+function NotificationsView() {
+  const n = [{
+    t: "Dokument ověřen",
+    d: "Výpis z OR úspěšně ověřen přes Sumsub API.",
+    time: "Před 2 min"
+  }, {
+    t: "Compliance update",
+    d: "ComplyAdvantage aktualizoval sankční seznamy.",
+    time: "Před 1 hod"
+  }, {
+    t: "Nový advisor",
+    d: "JUDr. Novák přijal vaši žádost o spolupráci.",
+    time: "Před 3 hod"
+  }, {
+    t: "Systémová údržba",
+    d: "Plánovaná údržba blockchain node 28.2.",
+    time: "Včera"
+  }, {
+    t: "Rating update",
+    d: "Váš BlockID rating se zvýšil na A-.",
+    time: "Před 2 dny"
+  }];
+  return React.createElement("div", {
+    style: {
+      padding: "40px",
+      maxWidth: 600,
+      animation: "fadeUp .3s ease"
+    }
+  }, React.createElement("h1", {
+    style: {
+      color: "#f5f5f7",
+      fontSize: 32,
+      fontWeight: 700,
+      margin: "0 0 24px",
+      letterSpacing: "-0.03em"
+    }
+  }, "Notifikace"), n.map((x, i) => React.createElement("div", {
+    key: i,
+    style: {
+      display: "flex",
+      gap: 14,
+      padding: 16,
+      background: "#1d1d1f",
+      borderRadius: 14,
+      border: "1px solid #333",
+      marginBottom: 8
+    }
+  }, React.createElement("div", {
+    style: {
+      width: 8,
+      height: 8,
+      borderRadius: "50%",
+      background: i < 2 ? "#f5f5f7" : "#555",
+      marginTop: 6,
+      flexShrink: 0
+    }
+  }), React.createElement("div", null, React.createElement("div", {
+    style: {
+      color: "#f5f5f7",
+      fontSize: 14,
+      fontWeight: 500
+    }
+  }, x.t), React.createElement("div", {
+    style: {
+      color: "#86868b",
+      fontSize: 13
+    }
+  }, x.d), React.createElement("div", {
+    style: {
+      color: "#555",
+      fontSize: 12,
+      marginTop: 4
+    }
+  }, x.time)))));
+}
+
+// ═══ SETTINGS ═══
+function SettingsView({
+  user
+}) {
+  const sec = (title, items) => React.createElement("div", {
+    style: {
+      background: "#1d1d1f",
+      borderRadius: 16,
+      border: "1px solid #333",
+      padding: 24,
+      marginBottom: 16
+    }
+  }, React.createElement("h3", {
+    style: {
+      color: "#86868b",
+      fontSize: 11,
+      fontWeight: 600,
+      textTransform: "uppercase",
+      letterSpacing: "0.08em",
+      margin: "0 0 16px"
+    }
+  }, title), items.map((x, i) => React.createElement("div", {
+    key: i,
+    style: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      padding: "13px 0",
+      borderBottom: i < items.length - 1 ? "1px solid #222" : "none"
+    }
+  }, React.createElement("span", {
+    style: {
+      color: "#86868b",
+      fontSize: 14
+    }
+  }, x[0]), React.createElement("span", {
+    style: {
+      color: "#f5f5f7",
+      fontSize: 14,
+      fontWeight: 500
+    }
+  }, x[1]))));
+  return React.createElement("div", {
+    style: {
+      padding: "40px",
+      maxWidth: 600,
+      animation: "fadeUp .3s ease"
+    }
+  }, React.createElement("h1", {
+    style: {
+      color: "#f5f5f7",
+      fontSize: 32,
+      fontWeight: 700,
+      margin: "0 0 24px",
+      letterSpacing: "-0.03em"
+    }
+  }, "Nastavení"), sec("Profil", [["Jméno", user.name], ["Email", user.email], ["Firma", user.company], ["Jazyk", "Čeština"], ["Časová zóna", "CET (UTC+1)"]]), sec("Zabezpečení", [["2FA", "Aktivní"], ["Poslední přihlášení", "Dnes, 10:32"], ["API klíče", "2 aktivní"], ["Session timeout", "30 min"]]));
+}
+
+// ═══ MAIN APP ═══
+function App() {
+  const [user, setUser] = useState(null);
+  const [currentStep, setCurrentStep] = useState(1);
+  const [completed, setCompleted] = useState([]);
+  const [activeView, setActiveView] = useState("overview");
+  const [stepData, setStepData] = useState({});
+  const [viewingStep, setViewingStep] = useState(null);
+  const handleComplete = useCallback(id => {
+    setCompleted(prev => prev.includes(id) ? prev : [...prev, id]);
+    // Stay on this step so user sees CompletedStepContent results
+  }, []);
+  const goToNextStep = useCallback(fromId => {
+    if (fromId < 13) {
+      setCurrentStep(fromId + 1);
+      setViewingStep(null);
+      setActiveView("step");
+    } else {
+      setViewingStep(null);
+      setActiveView("overview");
+    }
+  }, []);
+  const logout = () => {
+    setUser(null);
+    setCurrentStep(1);
+    setCompleted([]);
+    setActiveView("overview");
+    setStepData({});
+  };
+  if (!user) return React.createElement(LoginScreen, {
+    onLogin: setUser
+  });
+  const displayStepId = viewingStep || currentStep;
+  const cur = STEPS.find(s => s.id === displayStepId);
+  return React.createElement("div", {
+    style: {
+      background: "#000",
+      minHeight: "100vh"
+    }
+  }, React.createElement(Sidebar, {
+    user,
+    currentStep: displayStepId,
+    setCurrentStep: id => {
+      setViewingStep(id);
+    },
+    completed,
+    activeView,
+    setActiveView,
+    onLogout: logout
+  }), React.createElement("div", {
+    style: {
+      marginLeft: 260
+    }
+  }, activeView === "overview" && React.createElement(OverviewView, {
+    user,
+    currentStep: displayStepId,
+    completed,
+    setActiveView: v => {
+      setViewingStep(null);
+      setActiveView(v);
+    }
+  }), activeView === "step" && React.createElement(StepView, {
+    key: cur.id,
+    step: cur,
+    currentStep: displayStepId,
+    completed,
+    onComplete: handleComplete,
+    goToNextStep,
+    setActiveView,
+    stepData,
+    setStepData
+  }), activeView === "notifications" && React.createElement(NotificationsView), activeView === "settings" && React.createElement(SettingsView, {
+    user
+  }), /*#__PURE__*/React.createElement("div", {
+    style: {position:"fixed",bottom:0,left:260,right:0,padding:"8px 24px",background:"rgba(0,0,0,0.85)",borderTop:"1px solid #1a1a1a",textAlign:"center",zIndex:50,backdropFilter:"blur(10px)"}
+  }, /*#__PURE__*/React.createElement("span", {style:{color:"#555",fontSize:9}},
+    "onchaincompanies.com \u2014 OnChainCompanies je pre-market sandbox readiness platforma. Tokeny jsou intern\u011B vyemitovan\u00E9 a pln\u011B netransferibitln\u00ED. Neprob\u00EDh\u00E1 \u017E\u00E1dn\u00E1 ve\u0159ejn\u00E1 nab\u00EDdka ani distribuce. Aktivace trhu je mo\u017En\u00E1 v\u00FDhradn\u011B po regulatorn\u00EDm schv\u00E1len\u00ED a n\u00E1sledn\u00E9m posouzen\u00ED dle p\u0159\u00EDslu\u0161n\u00E9ho EU pr\u00E1vn\u00EDho r\u00E1mce."
+  ))));
+}
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));</script>
+</body>
+</html>
